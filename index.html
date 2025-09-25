@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vue.js Image Gallery</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .gallery-container {
+            display: grid;
+            grid-template-columns: 1fr 3fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .gallery-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .filters {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .filter-group {
+            margin-bottom: 20px;
+        }
+        
+        .filter-group h3 {
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 5px;
+        }
+        
+        .filter-option {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+        
+        .filter-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .filter-option input {
+            margin-right: 10px;
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 10px;
+            border-radius: 5px;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            margin-bottom: 15px;
+        }
+        
+        .search-box::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .image-card {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+        
+        .image-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .image-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            display: block;
+        }
+        
+        .image-info {
+            padding: 15px;
+        }
+        
+        .image-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .image-category {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 3px 8px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            margin-top: 5px;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        
+        .modal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .modal-content {
+            max-width: 90%;
+            max-height: 90%;
+            position: relative;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-content img {
+            max-width: 100%;
+            max-height: 80vh;
+            display: block;
+        }
+        
+        .modal-info {
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .close-button {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 0.3s;
+        }
+        
+        .close-button:hover {
+            background: rgba(255, 0, 0, 0.7);
+        }
+        
+        .nav-button {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 0.3s;
+        }
+        
+        .nav-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .prev {
+            left: 20px;
+        }
+        
+        .next {
+            right: 20px;
+        }
+        
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+        }
+        
+        .image-count {
+            margin-top: 15px;
+            text-align: center;
+            font-style: italic;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <header>
+                <h1>Vue.js Image Gallery</h1>
+                <p class="subtitle">A dynamic, responsive and interactive gallery with filtering capabilities</p>
+            </header>
+            
+            <div class="gallery-container">
+                <div class="filters">
+                    <h2>Filters</h2>
+                    
+                    <input 
+                        type="text" 
+                        class="search-box" 
+                        placeholder="Search images..." 
+                        v-model="searchQuery"
+                    >
+                    
+                    <div class="filter-group">
+                        <h3>Categories</h3>
+                        <div 
+                            v-for="category in categories" 
+                            :key="category" 
+                            class="filter-option"
+                        >
+                            <input 
+                                type="checkbox" 
+                                :id="category" 
+                                :value="category" 
+                                v-model="selectedCategories"
+                            >
+                            <label :for="category">{{ category }}</label>
+                        </div>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <h3>Sort By</h3>
+                        <div 
+                            v-for="option in sortOptions" 
+                            :key="option.value" 
+                            class="filter-option"
+                        >
+                            <input 
+                                type="radio" 
+                                :id="option.value" 
+                                :value="option.value" 
+                                v-model="sortBy"
+                            >
+                            <label :for="option.value">{{ option.text }}</label>
+                        </div>
+                    </div>
+                    
+                    <button @click="resetFilters" class="search-box" style="cursor: pointer; text-align: center;">
+                        Reset All Filters
+                    </button>
+                </div>
+                
+                <div class="gallery-content">
+                    <div class="gallery">
+                        <image-card
+                            v-for="image in filteredImages"
+                            :key="image.id"
+                            :image="image"
+                            @click="openModal(image)"
+                        ></image-card>
+                    </div>
+                    
+                    <div v-if="filteredImages.length === 0" class="empty-state">
+                        <h3>No images found</h3>
+                        <p>Try adjusting your filters or search query</p>
+                    </div>
+                    
+                    <div v-else class="image-count">
+                        Showing {{ filteredImages.length }} of {{ images.length }} images
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <image-modal 
+            v-if="selectedImage" 
+            :image="selectedImage" 
+            :is-open="modalOpen"
+            @close="closeModal"
+            @next="nextImage"
+            @prev="prevImage"
+        ></image-modal>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        
+        // Image Card Component
+        const ImageCard = {
+            props: ['image'],
+            template: `
+                <div class="image-card">
+                    <img :src="image.url" :alt="image.title">
+                    <div class="image-info">
+                        <div class="image-title">{{ image.title }}</div>
+                        <div class="image-description">{{ image.description }}</div>
+                        <span class="image-category">{{ image.category }}</span>
+                    </div>
+                </div>
+            `
+        };
+        
+        // Image Modal Component
+        const ImageModal = {
+            props: ['image', 'isOpen'],
+            emits: ['close', 'next', 'prev'],
+            template: `
+                <div class="modal" :class="{ active: isOpen }">
+                    <div class="modal-content">
+                        <button class="close-button" @click="$emit('close')">&times;</button>
+                        <button class="nav-button prev" @click="$emit('prev')">&lt;</button>
+                        <button class="nav-button next" @click="$emit('next')">&gt;</button>
+                        
+                        <img :src="image.url" :alt="image.title">
+                        
+                        <div class="modal-info">
+                            <h2>{{ image.title }}</h2>
+                            <p>{{ image.description }}</p>
+                            <span class="image-category">{{ image.category }}</span>
+                        </div>
+                    </div>
+                </div>
+            `
+        };
+        
+        // Main Vue App
+        const app = createApp({
+            components: {
+                ImageCard,
+                ImageModal
+            },
+            data() {
+                return {
+                    images: [
+                        {
+                            id: 1,
+                            title: "Mountain Landscape",
+                            description: "Beautiful view of snow-capped mountains at sunrise",
+                            category: "Nature",
+                            url: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60"
+                        },
+                        {
+                            id: 2,
+                            title: "City Skyline",
+                            description: "Modern city skyline during the golden hour",
+                            category: "Urban",
+                            url: "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60"
+                        },
+                        {
+                            id: 3,
+                            title: "Beach Sunset",
+                            description: "Peaceful beach with a stunning sunset view",
+                            category: "Nature",
+                            url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60"
+                        },
+                        {
+                            id: 4,
+                            title: "Abstract Art",
+                            description: "Colorful abstract painting with geometric shapes",
+                            category: "Art",
+                            url: "https://images.unsplash.com/photo-1541961017774-22349e4a1262?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60"
+                        },
+                        {
+                            id: 5,
+                            title: "Vintage Car",
+                            description: "Classic car from the 1960s in perfect condition",
+                            category: "Vintage",
+                            url: "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60"
+                        },
+                        {
+                            id: 6,
+                            title: "Coffee Shop",
+                            description: "Cozy coffee shop with warm lighting",
+                            category: "Urban",
+                            url: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60"
+                        },
+                        {
+                            id: 7,
+                            title: "Forest Path",
+                            description: "Mysterious path through a dense green forest",
+                            category: "Nature",
+                            url: "https://images.unsplash.com/photo-1448375240586-882707db888b?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60"
+                        },
+                        {
+                            id: 8,
+                            title: "Modern Architecture",
+                            description: "Striking example of contemporary architecture",
+                            category: "Urban",
+                            url: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60"
+                        }
+                    ],
+                    searchQuery: '',
+                    selectedCategories: [],
+                    sortBy: 'title',
+                    modalOpen: false,
+                    selectedImage: null
+                };
+            },
+            computed: {
+                // Extract unique categories from images
+                categories() {
+                    return [...new Set(this.images.map(image => image.category))];
+                },
+                
+                // Sort options for the gallery
+                sortOptions() {
+                    return [
+                        { value: 'title', text: 'Title (A-Z)' },
+                        { value: 'category', text: 'Category' },
+                        { value: 'id', text: 'Date Added' }
+                    ];
+                },
+                
+                // Filter and sort images based on user selections
+                filteredImages() {
+                    let filtered = this.images;
+                    
+                    // Filter by search query
+                    if (this.searchQuery) {
+                        const query = this.searchQuery.toLowerCase();
+                        filtered = filtered.filter(image => 
+                            image.title.toLowerCase().includes(query) || 
+                            image.description.toLowerCase().includes(query) ||
+                            image.category.toLowerCase().includes(query)
+                        );
+                    }
+                    
+                    // Filter by selected categories
+                    if (this.selectedCategories.length > 0) {
+                        filtered = filtered.filter(image => 
+                            this.selectedCategories.includes(image.category)
+                        );
+                    }
+                    
+                    // Sort images
+                    if (this.sortBy === 'title') {
+                        filtered = filtered.sort((a, b) => a.title.localeCompare(b.title));
+                    } else if (this.sortBy === 'category') {
+                        filtered = filtered.sort((a, b) => a.category.localeCompare(b.category));
+                    } else {
+                        filtered = filtered.sort((a, b) => a.id - b.id);
+                    }
+                    
+                    return filtered;
+                }
+            },
+            methods: {
+                // Open modal with selected image
+                openModal(image) {
+                    this.selectedImage = image;
+                    this.modalOpen = true;
+                },
+                
+                // Close modal
+                closeModal() {
+                    this.modalOpen = false;
+                    // Small delay to allow for animation
+                    setTimeout(() => {
+                        this.selectedImage = null;
+                    }, 300);
+                },
+                
+                // Navigate to next image in filtered list
+                nextImage() {
+                    const currentIndex = this.filteredImages.findIndex(
+                        img => img.id === this.selectedImage.id
+                    );
+                    const nextIndex = (currentIndex + 1) % this.filteredImages.length;
+                    this.selectedImage = this.filteredImages[nextIndex];
+                },
+                
+                // Navigate to previous image in filtered list
+                prevImage() {
+                    const currentIndex = this.filteredImages.findIndex(
+                        img => img.id === this.selectedImage.id
+                    );
+                    const prevIndex = (currentIndex - 1 + this.filteredImages.length) % this.filteredImages.length;
+                    this.selectedImage = this.filteredImages[prevIndex];
+                },
+                
+                // Reset all filters
+                resetFilters() {
+                    this.searchQuery = '';
+                    this.selectedCategories = [];
+                    this.sortBy = 'title';
+                }
+            }
+        });
+        
+        app.mount('#app');
+    </script>
+</body>
+</html>
